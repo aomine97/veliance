@@ -55,6 +55,7 @@ The tray menu (top-right menu bar icon) has shortcuts to both settings panes.
 | ⌘ ⇧ S | Screenshot the screen and answer what's on it (⌥-click the button to attach without sending) |
 | ⌘ ⇧ L | Start / stop Listen |
 | ⌘ ⇧ C | Clear the conversation |
+| ⌘ ⇧ N | New chat — clears everything (conversation, transcript, pending screenshot, stops Listen) for a blank slate |
 | ⌘ ⇧ ↑ ↓ ← → | Nudge the overlay |
 | ⌘ = / ⌘ - | Grow / shrink the overlay |
 | ⌘ ⇧ Q | Quit |

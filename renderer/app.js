@@ -408,6 +408,21 @@
     status('cleared', '', 1200);
   }
 
+  // Full reset — conversation, pending screenshot, and the live transcript.
+  // Stops Listen if it's running, so the AI starts from a completely blank slate.
+  function newChat() {
+    if (streaming) V.chat.abort();
+    if (listening) stopListen();
+    history.length = 0;
+    el.thread.innerHTML = '';
+    el.input.value = ''; autosize();
+    clearShot();
+    transcriptText = ''; lastSeg = ''; el.transcript.textContent = '';
+    el.transcriptStrip.classList.add('hidden');
+    hidePanelIfEmpty();
+    status('new chat', '', 1200);
+  }
+
   // ---------- composer ----------
   function autosize() {
     el.input.style.height = 'auto';
@@ -445,6 +460,7 @@
       case 'screenshot': return takeShot({ andSend: true });
       case 'listen': return toggleListen();
       case 'clear': return clearAll();
+      case 'newchat': return newChat();
     }
   });
   V.window.onVisibility(v => {

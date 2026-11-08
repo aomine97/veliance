@@ -206,6 +206,7 @@ const ACTIONS = [
   { id: 'screenshot', accel: 'CommandOrControl+Shift+S',     label: 'Screenshot & answer',            run: () => sendHotkey('screenshot') },
   { id: 'listen',     accel: 'CommandOrControl+Shift+L',     label: 'Start / stop Listen',            run: () => sendHotkey('listen') },
   { id: 'clear',      accel: 'CommandOrControl+Shift+C',     label: 'Clear conversation',             run: () => sendHotkey('clear') },
+  { id: 'newchat',    accel: 'CommandOrControl+Shift+N',     label: 'New chat (clear all)',           run: () => sendHotkey('newchat') },
   { id: 'moveUp',     accel: 'CommandOrControl+Shift+Up',    label: 'Move overlay up',                run: () => moveBy(0, -MOVE_STEP) },
   { id: 'moveDown',   accel: 'CommandOrControl+Shift+Down',  label: 'Move overlay down',              run: () => moveBy(0, MOVE_STEP) },
   { id: 'moveLeft',   accel: 'CommandOrControl+Shift+Left',  label: 'Move overlay left',              run: () => moveBy(-MOVE_STEP, 0) },
