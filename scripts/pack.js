@@ -49,10 +49,13 @@ if (!fs.existsSync(target)) {
   });
   const app = path.join(out, 'Veliance.app');
   if (process.platform === 'darwin') {
+    const signId = require('./signing-identity')();
     execSync(`xattr -cr "${app}"`, { stdio: 'inherit' });
-    execSync(`codesign --force --deep --sign - "${app}"`, { stdio: 'inherit' });
+    execSync(`codesign --force --deep --sign "${signId}" "${app}"`, { stdio: 'inherit' });
     execSync(`codesign --verify --deep --strict "${app}"`, { stdio: 'inherit' });
-    console.log('ad-hoc signed ✓');
+    console.log(signId === '-'
+      ? 'ad-hoc signed ✓ (run `npm run setup:signing` so Screen Recording survives rebuilds)'
+      : `signed with "${signId}" ✓ (permissions persist across rebuilds)`);
   }
   if (makeDmg) {
     // stage the app next to an /Applications shortcut so the DMG opens as "drag Veliance → Applications"

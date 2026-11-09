@@ -10,10 +10,13 @@ if (!fs.existsSync(src)) { console.error('nothing to sign at', src); process.exi
 
 if (process.platform === 'darwin') {
   try {
+    const signId = require('./signing-identity')();
     execSync(`xattr -cr "${src}"`, { stdio: 'inherit' });
-    execSync(`codesign --force --deep --sign - "${src}"`, { stdio: 'inherit' });
+    execSync(`codesign --force --deep --sign "${signId}" "${src}"`, { stdio: 'inherit' });
     execSync(`codesign --verify --deep --strict "${src}"`, { stdio: 'inherit' });
-    console.log('ad-hoc signed ✓');
+    console.log(signId === '-'
+      ? 'ad-hoc signed ✓ (run `npm run setup:signing` so Screen Recording survives rebuilds)'
+      : `signed with "${signId}" ✓ (permissions persist across rebuilds)`);
   } catch (e) { console.warn('signing failed:', e.message); }
 } else {
   console.log('not macOS — skipping codesign (run `npm run sign` on the Mac after unzipping)');

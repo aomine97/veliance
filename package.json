@@ -13,7 +13,8 @@
     "pack": "node scripts/pack.js",
     "pack:intel": "node scripts/pack.js x64",
     "dmg": "node scripts/pack.js arm64 --dmg && node scripts/pack.js x64 --dmg",
-    "sign": "node scripts/sign.js"
+    "sign": "node scripts/sign.js",
+    "setup:signing": "bash scripts/make-signing-cert.sh"
   },
   "devDependencies": {
     "@electron/packager": "^18.4.4",

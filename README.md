@@ -126,7 +126,15 @@ npm run pack:intel    # same, Intel build
 npm run dmg           # → dist/Veliance-<version>-arm64.dmg and -x64.dmg for distribution
 ```
 
-`scripts/pack.js` reuses any Electron zip already on the machine (so it doesn't depend on the postinstall download), builds the bundle, ad-hoc signs it (required on Apple Silicon) and strips the quarantine flag. Ad-hoc signatures change on every build, so after rebuilding you may need to remove and re-add Veliance under Screen Recording. First screenshot will prompt for Screen Recording permission for *Veliance* (separate from the Electron dev permission); grant it and relaunch.
+`scripts/pack.js` reuses any Electron zip already on the machine (so it doesn't depend on the postinstall download), builds the bundle, signs it (required on Apple Silicon) and strips the quarantine flag. First screenshot will prompt for Screen Recording permission for *Veliance* (separate from the Electron dev permission); grant it and relaunch.
+
+**Stable local signing (so permissions survive rebuilds).** By default the app is *ad-hoc* signed, and an ad-hoc signature changes on every build — so macOS treats each rebuild as a new app and forgets the Screen Recording / Microphone grant (even though the toggle still shows ON). Run this once to create a stable self-signed identity in your login keychain:
+
+```bash
+npm run setup:signing
+```
+
+After that, every `npm run pack` signs with the same `Veliance Local Signing` identity, so you grant Screen Recording **once** and it sticks across all future rebuilds. The identity is self-signed (untrusted) — that's fine: `codesign` uses it and macOS keys the permission to it; Gatekeeper still treats the app as unsigned, same as ad-hoc. On a machine without the identity (or in CI) the build falls back to ad-hoc automatically.
 
 For a DMG with a real Developer ID signature, add your identity to the `build.mac` block in `package.json` and run `npm run dist`.
 
