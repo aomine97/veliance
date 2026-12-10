@@ -203,8 +203,11 @@ kbd {
   border-radius: 12px;
   background: var(--bg-2); border: 1px solid var(--line);
   outline: none; user-select: text; -webkit-user-select: text;
+  cursor: default;   /* keep the normal arrow — no I-beam over the input */
 }
-#input:focus { border-color: rgba(124,156,255,.55); }
+/* No focus glow: the bar looks identical focused or not, so it never
+   visibly announces that it's active / tabbed into. */
+#input:focus { border-color: var(--line); }
 #input::placeholder { color: var(--fg-3); }
 .send {
   display: grid; place-items: center;

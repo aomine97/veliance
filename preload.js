@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('veliance', {
   transcribe: (arrayBuffer, mime) => ipcRenderer.invoke('audio:transcribe', { buffer: new Uint8Array(arrayBuffer), mime }),
   window: {
     setIgnoreMouse: ignore => ipcRenderer.invoke('window:setIgnoreMouse', ignore),
+    focus: () => ipcRenderer.invoke('window:focus'),
     hide: () => ipcRenderer.invoke('window:hide'),
     quit: () => ipcRenderer.invoke('window:quit'),
     openExternal: url => ipcRenderer.invoke('window:openExternal', url),

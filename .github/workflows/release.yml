@@ -41,7 +41,10 @@ concurrency:
 
 jobs:
   release:
-    runs-on: macos-14
+    # macos-latest tracks GitHub's current supported macOS image. The old
+    # pinned `macos-14` label was retired and fails to provision
+    # ("configuration 'macos-14-arm64-us-default' is not supported").
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4

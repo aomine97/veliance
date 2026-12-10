@@ -68,9 +68,15 @@
 
   document.addEventListener('mousemove', e => refreshIgnore(e.target));
   document.addEventListener('mouseleave', () => refreshIgnore(null));
+  // Pressing anywhere on the UI makes the panel interactive AND the key window,
+  // so the click lands on the button and any typing that follows goes to the
+  // field (a non-activating NSPanel doesn't take keyboard focus on its own).
+  document.addEventListener('mousedown', e => {
+    if (overHit(e.target)) { setIgnore(false); V.window.focus(); }
+  }, true);
   // Clicking into a field must hold the window interactive so the caret lands
   // and typing works; leaving the field hands pass-through back.
-  document.addEventListener('focusin', () => { if (editing()) setIgnore(false); });
+  document.addEventListener('focusin', () => { if (editing()) { setIgnore(false); V.window.focus(); } });
   document.addEventListener('focusout', () => setTimeout(() => refreshIgnore(null), 0));
   // If the overlay loses focus entirely, return to pass-through.
   window.addEventListener('blur', () => setIgnore(true));
@@ -408,6 +414,21 @@
     status('cleared', '', 1200);
   }
 
+  // Full reset — conversation, pending screenshot, and the live transcript.
+  // Stops Listen if it's running, so the AI starts from a completely blank slate.
+  function newChat() {
+    if (streaming) V.chat.abort();
+    if (listening) stopListen();
+    history.length = 0;
+    el.thread.innerHTML = '';
+    el.input.value = ''; autosize();
+    clearShot();
+    transcriptText = ''; lastSeg = ''; el.transcript.textContent = '';
+    el.transcriptStrip.classList.add('hidden');
+    hidePanelIfEmpty();
+    status('new chat', '', 1200);
+  }
+
   // ---------- composer ----------
   function autosize() {
     el.input.style.height = 'auto';
@@ -445,11 +466,14 @@
       case 'screenshot': return takeShot({ andSend: true });
       case 'listen': return toggleListen();
       case 'clear': return clearAll();
+      case 'newchat': return newChat();
     }
   });
   V.window.onVisibility(v => {
     el.stage.classList.toggle('hiding', !v);
-    if (v) setIgnore(true);
+    // Be interactive the moment it's shown so the bar is clickable / typable
+    // right away. mousemove hands pass-through back over the transparent areas.
+    if (v) setIgnore(false);
   });
 
   // ---------- settings ----------

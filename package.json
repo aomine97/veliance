@@ -1,7 +1,7 @@
 {
   "name": "veliance",
   "productName": "Veliance",
-  "version": "2.1.0",
+  "version": "2.2.1",
   "description": "Invisible AI overlay for your desktop. Hidden from screen share, driven by hotkeys, powered by your own API key.",
   "main": "main.js",
   "private": true,
@@ -13,7 +13,8 @@
     "pack": "node scripts/pack.js",
     "pack:intel": "node scripts/pack.js x64",
     "dmg": "node scripts/pack.js arm64 --dmg && node scripts/pack.js x64 --dmg",
-    "sign": "node scripts/sign.js"
+    "sign": "node scripts/sign.js",
+    "setup:signing": "bash scripts/make-signing-cert.sh"
   },
   "devDependencies": {
     "@electron/packager": "^18.4.4",
@@ -34,8 +35,20 @@
     "mac": {
       "category": "public.app-category.productivity",
       "target": [
-        { "target": "dmg", "arch": ["arm64", "x64"] },
-        { "target": "zip", "arch": ["arm64", "x64"] }
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
       ],
       "artifactName": "${productName}-${version}-${arch}.${ext}",
       "hardenedRuntime": true,
