@@ -128,13 +128,15 @@ function createWindow() {
     if (DEV) win.webContents.openDevTools({ mode: 'detach' });
   });
 
-  // Re-assert on every event where macOS may quietly drop the sharing type:
-  // re-showing, moving (incl. across Spaces), and gaining/losing key focus are
-  // the moments a Zoom/Meet capture can otherwise catch the window mid-flip.
+  // Re-assert on every event where macOS may quietly drop the sharing type.
+  // A re-show rebuilds the window level/collection behavior, so it needs the
+  // full pass. move / focus / blur only risk the capture flag — and `moved`
+  // fires on every delta during a drag, so re-run just the cheap flag there to
+  // avoid thrashing the (relatively expensive) collection-behavior calls.
   win.on('show', () => applyInvisibility(win));
-  win.on('moved', () => applyInvisibility(win));
-  win.on('focus', () => applyInvisibility(win));
-  win.on('blur', () => applyInvisibility(win));
+  win.on('moved', () => reassertCapture(win));
+  win.on('focus', () => reassertCapture(win));
+  win.on('blur', () => reassertCapture(win));
 
   win.on('closed', () => { win = null; });
 
@@ -159,6 +161,14 @@ function applyInvisibility(w) {
   // MUST be last: changing the window level / collection behavior above can
   // reset the macOS sharing type, which would silently undo this. Setting it
   // last guarantees the capture exclusion is the final state.
+  w.setContentProtection(true);
+}
+
+// Lightweight re-assert of just the screen-capture exclusion — for high-frequency
+// events (drag `moved`, focus/blur) where the level/Spaces flags don't change and
+// only the sharing type is at risk. Cheap enough to call on every drag delta.
+function reassertCapture(w) {
+  if (!w || w.isDestroyed()) return;
   w.setContentProtection(true);
 }
 
