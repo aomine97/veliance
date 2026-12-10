@@ -32,6 +32,7 @@ let win = null;
 let tray = null;
 let visible = true;
 let currentAbort = null;
+let captureTimer = null;   // heartbeat that keeps the screen-capture exclusion fresh
 
 // Single instance — a second launch just reveals the existing overlay
 if (!app.requestSingleInstanceLock()) {
@@ -138,7 +139,16 @@ function createWindow() {
   win.on('focus', () => reassertCapture(win));
   win.on('blur', () => reassertCapture(win));
 
-  win.on('closed', () => { win = null; });
+  // macOS fires no event when another app *starts* capturing the screen, so a
+  // freshly-started Zoom/Meet share can grab a few frames before it notices the
+  // exclusion — the overlay flashes visible, then disappears once some other
+  // event re-posts the flag. Re-post it on a slow heartbeat so any new capture
+  // stream drops the window within ~1s regardless of user activity. Idempotent
+  // and cheap (one native call/sec); never toggles visibility, so no flicker.
+  clearInterval(captureTimer);
+  captureTimer = setInterval(() => reassertCapture(win), 1000);
+
+  win.on('closed', () => { clearInterval(captureTimer); captureTimer = null; win = null; });
 
   // Re-apply if macOS ever drops the flags after a display change
   screen.on('display-metrics-changed', () => applyInvisibility(win));
