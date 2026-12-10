@@ -128,8 +128,13 @@ function createWindow() {
     if (DEV) win.webContents.openDevTools({ mode: 'detach' });
   });
 
-  // Re-assert every time the panel is shown again (across Spaces / after hide)
+  // Re-assert on every event where macOS may quietly drop the sharing type:
+  // re-showing, moving (incl. across Spaces), and gaining/losing key focus are
+  // the moments a Zoom/Meet capture can otherwise catch the window mid-flip.
   win.on('show', () => applyInvisibility(win));
+  win.on('moved', () => applyInvisibility(win));
+  win.on('focus', () => applyInvisibility(win));
+  win.on('blur', () => applyInvisibility(win));
 
   win.on('closed', () => { win = null; });
 
@@ -142,16 +147,19 @@ function createWindow() {
 // layout changes, so this runs at creation and on every show / display change.
 function applyInvisibility(w) {
   if (!w || w.isDestroyed()) return;
-  // Exclude from screen capture:
-  //   macOS  -> NSWindowSharingNone   (Zoom, Meet, Teams, QuickTime, screenshots)
-  //   Windows-> WDA_EXCLUDEFROMCAPTURE
-  w.setContentProtection(true);
   // Above everything, incl. other always-on-top windows (NSWindow maximumWindowLevel)
   w.setAlwaysOnTop(true, 'screen-saver', 1);
   // Float across all Spaces and over full-screen apps (canJoinAllSpaces | fullScreenAuxiliary)
   w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
   if (IS_MAC && typeof w.setHiddenInMissionControl === 'function') w.setHiddenInMissionControl(true);
   if (IS_MAC && typeof w.setWindowButtonVisibility === 'function') w.setWindowButtonVisibility(false);
+  // Exclude from screen capture:
+  //   macOS  -> NSWindowSharingNone   (Zoom, Meet, Teams, QuickTime, screenshots)
+  //   Windows-> WDA_EXCLUDEFROMCAPTURE
+  // MUST be last: changing the window level / collection behavior above can
+  // reset the macOS sharing type, which would silently undo this. Setting it
+  // last guarantees the capture exclusion is the final state.
+  w.setContentProtection(true);
 }
 
 // ---- Show / hide ---------------------------------------------------------
@@ -164,7 +172,10 @@ function hideOverlay() {
 function showOverlay() {
   if (!win) return;
   visible = true;
-  win.show();
+  // showInactive: appear without activating the app, so summoning the overlay
+  // doesn't visibly steal focus / announce itself — it's just there. Clicking
+  // into it (window:focus) makes it key when the user actually types.
+  win.showInactive();
   win.webContents.send('overlay:visibility', true);
 }
 function toggleOverlay() { visible ? hideOverlay() : showOverlay(); }
@@ -255,7 +266,9 @@ function validateAccel(accel) {
   const okMods = ['Command', 'Cmd', 'Control', 'Ctrl', 'CommandOrControl', 'CmdOrCtrl', 'Alt', 'Option', 'AltGr', 'Shift', 'Super', 'Meta'];
   if (!mods.every(m => okMods.includes(m))) return 'unknown modifier';
   if (!key) return 'no key';
-  if (!mods.length && !/^F\d{1,2}$/.test(key)) return 'needs a modifier (⌘, ⌥, ⌃ or ⇧)';
+  // Modifier optional: a bare key (e.g. "S" or "F5") is allowed. Note it
+  // registers GLOBALLY, so a modifier-less key fires in every app (and while
+  // typing in the overlay). registerShortcuts() reports if the OS rejects it.
   return null;
 }
 
@@ -468,6 +481,10 @@ function wireIpc() {
   });
   ipcMain.handle('window:hide', () => hideOverlay());
   ipcMain.handle('window:quit', () => app.quit());
+  // Make the panel the key window so clicks register and typed keys land.
+  // The overlay is a non-activating NSPanel, so a mouse click alone doesn't
+  // give it keyboard focus — the renderer calls this when you touch the UI.
+  ipcMain.handle('window:focus', () => { if (win) win.focus(); });
   ipcMain.handle('window:openExternal', (_e, url) => {
     if (/^https:\/\//.test(url)) shell.openExternal(url);
   });
